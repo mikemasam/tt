@@ -33,11 +33,40 @@ Save the binary as `tt`, then run these commands from the download directory
 to install it for your user.
 
 ```sh
+mkdir -p ~/.local/bin
+cp tt ~/.local/bin/tt
+chmod +x ~/.local/bin/tt
+```
+
+Or use this one-line shortcut instead of the three commands above.
+
+```sh
 install -Dm755 tt "$HOME/.local/bin/tt"
+```
+
+Verify the installation by running
+
+```sh
 ~/.local/bin/tt --help
 ```
 
-Add `~/.local/bin` to your `PATH` to run `tt` from any directory.
+### Adding tt to PATH 
+
+**Bash** (`/bin/bash`)
+
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+**Zsh** (`/bin/zsh`)
+
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Run `tt --help` to verify that the shortcut works.
 
 ## Install from source
 
