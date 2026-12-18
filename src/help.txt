@@ -1,0 +1,28 @@
+tt - Terminal file explorer
+
+Usage: tt [DIRECTORY]
+       tt -h | --help
+
+Start in DIRECTORY or the current directory if omitted.
+
+Navigation
+  j / k, Down / Up    Move down / up
+  Ctrl+D / Ctrl+U     Scroll down / up half a screen
+  gg / G              Jump to the first / last entry
+  Enter               Enter a directory or open a file with xdg-open
+  l, Right            Enter a directory or show file size
+  h, Left, Backspace  Go to the parent directory
+  y / Y               Copy the name / absolute path
+  q, Ctrl+C           Quit
+
+Listing
+  .                   Toggle hidden entries
+  r                   Refresh
+  n / s / d           Sort by name / size / modification date
+                      Repeat the same key to reverse the order
+
+Filtering
+  /                   Filter names as you type, ignoring case
+  Backspace / Ctrl+U  Delete one character / clear the input
+  Enter               Apply the filter
+  Esc                 Cancel editing or clear the applied filter

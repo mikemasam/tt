@@ -1,0 +1,80 @@
+# tt
+
+**tt** is a small, keyboard-driven file explorer for Linux terminals.
+It’s written in Rust and uses no third-party crates.
+
+Browse a project, narrow a directory down to a few matching files, or find
+the largest download and copy its path. Browsing is read-only. When you open
+a file, tt hands it to your desktop’s default application.
+
+```text
+ tt   ~/projects/tt/src
+  Name ↑                                   Size  Modified UTC       Permissions
+  ..
+› clipboard.rs                          1.5 KiB  2026-12-18 11:22   rw-rw-r--
+  help.txt                                986 B  2026-12-18 11:39   rw-rw-r--
+  main.rs                              12.4 KiB  2026-12-18 11:39   rw-rw-r--
+  screen.rs                             1.6 KiB  2026-12-18 11:33   rw-rw-r--
+  terminal.rs                           2.9 KiB  2026-12-18 11:24   rw-rw-r--
+  view.rs                               9.3 KiB  2026-12-18 11:36   rw-rw-r--
+```
+
+On narrow terminals, tt hides columns to leave room for filenames. It skips
+recursive directory size calculations so you can browse without waiting for a
+scan of the entire tree.
+
+## Download
+
+Open **Releases** on this project’s GitHub page. Under **Assets** in the
+latest release, download the Linux binary for your CPU architecture
+(`uname -m`). No Rust toolchain is required.
+
+Save the binary as `tt`, then run these commands from the download directory
+to install it for your user.
+
+```sh
+install -Dm755 tt "$HOME/.local/bin/tt"
+~/.local/bin/tt --help
+```
+
+Add `~/.local/bin` to your `PATH` to run `tt` from any directory.
+
+## Install from source
+
+You’ll need Rust 1.70 or newer, Cargo, and a Linux terminal with ANSI support
+and `stty`. From the project root, run
+
+```sh
+cargo install --path . --locked --offline
+tt --help
+```
+
+Cargo installs the binary in `~/.cargo/bin` by default. Make sure that
+directory is on your `PATH`. For the full keyboard reference, see
+[`tt --help`](src/help.txt).
+
+To try tt without installing it, run `cargo run --release --offline`.
+
+## Optional integrations
+
+| Feature | Linux tools |
+| --- | --- |
+| Open files in the default application | `xdg-open` from `xdg-utils` |
+| Copy to the Wayland clipboard | `wl-copy` from `wl-clipboard` |
+| Copy to the X11 clipboard | `xclip` or `xsel` |
+
+Over SSH or without a desktop clipboard helper, tt can use `base64` and
+OSC 52 to copy text. Your terminal must allow OSC 52 clipboard writes.
+
+## Contributing
+
+Bug reports and patches are welcome.
+
+Keep changes focused and dependencies minimal. Before submitting a patch,
+run the project checks locally.
+
+```sh
+cargo fmt --check
+cargo test
+cargo clippy --all-targets -- -D warnings
+```
