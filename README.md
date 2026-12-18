@@ -7,17 +7,14 @@ Browse a project, narrow a directory down to a few matching files, or find
 the largest download and copy its path. Browsing is read-only. When you open
 a file, tt hands it to your desktop’s default application.
 
-```text
- tt   ~/projects/tt/src
-  Name ↑                                   Size  Modified UTC       Permissions
-  ..
-› clipboard.rs                          1.5 KiB  2026-12-18 11:22   rw-rw-r--
-  help.txt                                986 B  2026-12-18 11:39   rw-rw-r--
-  main.rs                              12.4 KiB  2026-12-18 11:39   rw-rw-r--
-  screen.rs                             1.6 KiB  2026-12-18 11:33   rw-rw-r--
-  terminal.rs                           2.9 KiB  2026-12-18 11:24   rw-rw-r--
-  view.rs                               9.3 KiB  2026-12-18 11:36   rw-rw-r--
-```
+![tt browsing a directory with file sizes, modification dates, and permissions](docs/screenshots/browse.png)
+
+<details>
+<summary>Live filtering with PDFs sorted by size</summary>
+
+![Six matching PDF files in tt, largest first](docs/screenshots/filter.png)
+
+</details>
 
 On narrow terminals, tt hides columns to leave room for filenames. It skips
 recursive directory size calculations so you can browse without waiting for a
