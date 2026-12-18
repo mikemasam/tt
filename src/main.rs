@@ -1,6 +1,7 @@
 mod clipboard;
 mod screen;
 mod terminal;
+mod update;
 mod view;
 
 use std::env;
@@ -135,6 +136,17 @@ impl Filter {
 
 fn main() -> io::Result<()> {
     let directory = env::args_os().nth(1).unwrap_or_else(|| ".".into());
+    if directory == "--update" {
+        if let Err(e) = update::run() {
+            eprintln!("tt: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+    if directory == "--version" {
+        println!("tt {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     if directory == "--help" || directory == "-h" {
         print!("{}", include_str!("help.txt"));
         return Ok(());

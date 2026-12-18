@@ -55,6 +55,12 @@ directory is on your `PATH`. For the full keyboard reference, see
 
 To try tt without installing it, run `cargo run --release --offline`.
 
+## Update
+
+Run `tt --update` to install the latest stable GitHub release. This requires
+`curl`, `jq`, `sha256sum`, and write access to the installation directory.
+The updater checks GitHub’s SHA-256 digest before replacing the running binary.
+
 ## Optional integrations
 
 | Feature | Linux tools |
@@ -68,13 +74,16 @@ OSC 52 to copy text. Your terminal must allow OSC 52 clipboard writes.
 
 ## Contributing
 
-Bug reports and patches are welcome.
+Bug reports and pull requests are welcome. If you find a bug, please include
+steps to reproduce it and describe what you expected to happen.
 
-Keep changes focused and dependencies minimal. Before submitting a patch,
-run the project checks locally.
+Keep changes focused and dependencies minimal. Before opening a pull request,
+run these checks locally.
 
 ```sh
 cargo fmt --check
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
+
+*tt was built with the help of AI coding tools.*

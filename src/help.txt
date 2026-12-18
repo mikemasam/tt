@@ -1,9 +1,12 @@
 tt - Terminal file explorer
 
 Usage: tt [DIRECTORY]
+       tt --update
+       tt --version
        tt -h | --help
 
 Start in DIRECTORY or the current directory if omitted.
+Use --update to install the latest stable GitHub release (curl, jq, sha256sum).
 
 Navigation
   j / k, Down / Up    Move down / up
