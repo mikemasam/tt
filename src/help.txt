@@ -1,48 +1,22 @@
-tt - Terminal file explorer
+tt [DIRECTORY]    Terminal file explorer
 
-Usage: tt [DIRECTORY]
-       tt --update
-       tt --upgrade
-       tt --version
-       tt -h | --help
+  -h, --help      Show help           --version   Show version
+  --update        Install if newer    --upgrade   Reinstall latest
 
-Start in DIRECTORY or the current directory if omitted.
-Use --update to install a newer stable GitHub release.
-Use --upgrade to download and install it even if already current.
+Browse
+  j/k  ↓/↑        Down/up             Ctrl+D/U    Half screen down/up
+  gg/G            Refresh and jump to top/bottom
+  Enter           Open                l  →        Enter folder or show size
+  h  ←  Backspace Parent folder       q  Ctrl+C   Quit
 
-Navigation
-  j / k, Down / Up    Move down / up
-  Ctrl+D / Ctrl+U     Scroll down / up half a screen
-  gg / G              Refresh and jump to the first / last entry
-  Enter               Enter a directory or open a file with xdg-open
-  l, Right            Enter a directory or show file size
-  h, Left, Backspace  Go to the parent directory
-  y / Y               Copy the name / absolute path
-  q, Ctrl+C           Quit
+Files
+  y/Y             Copy name/full path
+  r               Rename or move by full path (no overwrite)
+  d               Permanently delete file, link or empty folder (y confirms)
 
-File actions
-  d                   Permanently delete a file, symlink, or empty directory
-                      Press y to confirm. Any other key cancels.
-  r                   Rename or move by editing the full path
+List
+  n/s/D           Sort by name/size/date (repeat to reverse)
+  .               Toggle hidden       R           Refresh
+  /               Filter by name      Esc         Clear filter
 
-Rename
-  Left / Right        Move the cursor
-  Home / End          Jump to the start / end of the path
-  Backspace / Delete  Remove the previous / next character
-  Ctrl+U              Clear the path
-  Enter / Esc         Save / cancel
-
-Relative paths start in the current directory. The destination directory
-must exist on the same filesystem. Existing entries are never overwritten.
-
-Listing
-  .                   Toggle hidden entries
-  R                   Refresh
-  n / s / D           Sort by name / size / modification date
-                      Repeat the same key to reverse the order
-
-Filtering
-  /                   Filter names as you type, ignoring case
-  Backspace / Ctrl+U  Delete one character / clear the input
-  Enter               Apply the filter
-  Esc                 Cancel editing or clear the applied filter
+Editing           Enter save/apply    Esc cancel  Ctrl+U clear
