@@ -1,7 +1,8 @@
 # tt
 
-**tt** is a small, keyboard-driven file explorer for Linux terminals.
-It’s written in Rust and uses no third-party crates.
+**tt** is a tiny, keyboard-driven file explorer for Linux terminals.
+Keeping it tiny is a core design goal. The current x86_64 release build
+is about **650 KiB** and uses no third-party Rust crates.
 
 Browse a project, narrow a directory down to a few matching files, or find
 the largest download and copy its path. Browsing is read-only. When you open
@@ -103,8 +104,8 @@ OSC 52 to copy text. Your terminal must allow OSC 52 clipboard writes.
 Bug reports and pull requests are welcome. If you find a bug, please include
 steps to reproduce it and describe what you expected to happen.
 
-Keep changes focused and dependencies minimal. Before opening a pull request,
-run these checks locally.
+Help keep tt tiny by keeping changes focused and using the Rust standard
+library where possible. Before opening a pull request, run these checks locally.
 
 ```sh
 cargo fmt --check
