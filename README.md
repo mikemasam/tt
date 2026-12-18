@@ -25,8 +25,8 @@ scan of the entire tree.
 
 ## Download
 
-Open **Releases** on this project’s GitHub page. Under **Assets** in the
-latest release, download the Linux binary for your CPU architecture
+Open the [latest release](https://github.com/mikemasam/tt/releases/latest).
+Under **Assets**, download the Linux binary for your CPU architecture
 (`uname -m`). No Rust toolchain is required.
 
 Save the binary as `tt`, then run these commands from the download directory
