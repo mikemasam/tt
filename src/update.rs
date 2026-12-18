@@ -1,6 +1,6 @@
 use std::env;
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
 
@@ -36,43 +36,61 @@ fn curl(url: &str) -> Command {
 }
 
 fn latest(asset: &str) -> io::Result<(String, String)> {
-    let response = curl(RELEASE)
-        .output()
-        .map_err(|e| error(format!("curl: {e}")))?;
-    if !response.status.success() {
-        return Err(error("Cannot fetch the latest GitHub release. Check that a release is published and accessible."));
-    }
-    let mut jq = Command::new("jq")
-        .args([
-            "-er",
-            "--arg",
-            "name",
-            asset,
-            r#".tag_name, (first(.assets[] | select(.name == $name) | .digest) // "-")"#,
-        ])
-        .stdin(Stdio::piped())
+    let mut request = curl(RELEASE)
         .stdout(Stdio::piped())
         .spawn()
-        .map_err(|e| error(format!("jq: {e}")))?;
-    let written = jq.stdin.take().unwrap().write_all(&response.stdout);
-    let result = jq.wait_with_output()?;
-    written?;
-    if !result.status.success() {
-        return Err(error("Invalid GitHub release data"));
+        .map_err(|e| error(format!("curl: {e}")))?;
+    let fields = Command::new("grep")
+        .args([
+            "-oE",
+            r#""(tag_name|name|digest)"[[:space:]]*:[[:space:]]*("[^"\\]*"|null)"#,
+        ])
+        .stdin(request.stdout.take().unwrap())
+        .output();
+    let status = request.wait()?;
+    let fields = fields.map_err(|e| error(format!("grep: {e}")))?;
+    if !status.success() {
+        return Err(error("Cannot fetch the latest GitHub release."));
     }
-    let text = String::from_utf8(result.stdout).map_err(|_| error("Invalid release data"))?;
-    let mut lines = text.lines();
-    match (lines.next(), lines.next(), lines.next()) {
-        (Some(tag), Some(digest), None) => Ok((tag.to_owned(), digest.to_owned())),
-        _ => Err(error("Invalid GitHub release data")),
+    if !fields.status.success() {
+        return Err(error("Cannot read GitHub release fields"));
     }
+    let text = String::from_utf8(fields.stdout).map_err(|_| error("Invalid release data"))?;
+    release_fields(&text, asset)
 }
 
-pub fn run() -> io::Result<()> {
+fn release_fields(text: &str, asset: &str) -> io::Result<(String, String)> {
+    let mut tag = None;
+    let mut digest = "";
+    let mut matching = false;
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
+        let value = value.trim().trim_matches('"');
+        match key.trim().trim_matches('"') {
+            "tag_name" => tag = Some(value),
+            "name" => matching = value == asset,
+            "digest" => {
+                if matching {
+                    digest = value;
+                }
+                matching = false;
+            }
+            _ => {}
+        }
+    }
+    let tag = tag.ok_or_else(|| error("Missing release tag"))?;
+    Ok((tag.to_owned(), digest.to_owned()))
+}
+
+pub fn run(reinstall: bool) -> io::Result<()> {
     let asset = format!("tt-linux-{}", env::consts::ARCH);
     let (tag, digest) = latest(&asset)?;
     let current = env!("CARGO_PKG_VERSION");
-    if version(&tag)? <= version(current)? {
+    let latest = version(&tag)?;
+    let installed = version(current)?;
+    if latest < installed || (latest == installed && !reinstall) {
         println!("tt {current} is up to date.");
         return Ok(());
     }
@@ -111,13 +129,30 @@ pub fn run() -> io::Result<()> {
         let _ = fs::remove_file(&temp);
         return Err(e);
     }
-    println!("Updated tt {current} to {tag}.");
+    if latest == installed {
+        println!("Reinstalled tt {current}.");
+    } else {
+        println!("Updated tt {current} to {tag}.");
+    }
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_uses_the_selected_assets_digest() {
+        let fields = r#""tag_name": "v0.2.0"
+"name": "tt-linux-x86_64"
+"name": "tt-linux-aarch64"
+"digest": "sha256:arm""#;
+        assert_eq!(release_fields(fields, "tt-linux-x86_64").unwrap().1, "");
+        assert_eq!(
+            release_fields(fields, "tt-linux-aarch64").unwrap().1,
+            "sha256:arm"
+        );
+    }
 
     #[test]
     fn compares_release_tags_numerically() {

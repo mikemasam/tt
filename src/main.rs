@@ -136,8 +136,9 @@ impl Filter {
 
 fn main() -> io::Result<()> {
     let directory = env::args_os().nth(1).unwrap_or_else(|| ".".into());
-    if directory == "--update" {
-        if let Err(e) = update::run() {
+    let reinstall = directory == "--upgrade";
+    if directory == "--update" || reinstall {
+        if let Err(e) = update::run(reinstall) {
             eprintln!("tt: {e}");
             std::process::exit(1);
         }

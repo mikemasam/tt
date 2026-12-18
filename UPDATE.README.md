@@ -7,9 +7,11 @@ tt --update
 tt --version
 ```
 
-The updater needs `curl`, `jq`, `sha256sum`, and write access to the directory
-containing `tt`. It checks the download against GitHub’s SHA-256 digest and runs
-the new binary’s version check before replacing the installed copy.
+Use `tt --upgrade` to download and install the latest stable release
+even if you already have that version. Neither command downgrades tt.
+
+The updater needs write access to the installation directory. It verifies the
+checksum and version of the download before replacing the installed copy.
 
 If your version predates `--update`, follow the [manual installation instructions](README.md#download).
 
@@ -18,8 +20,8 @@ If your version predates `--update`, follow the [manual installation instruction
 ### 1. Prepare the version
 
 Set the version in [Cargo.toml](Cargo.toml) and add a dated entry to
-[CHANGELOG.md](CHANGELOG.md). For example, version `0.1.0` uses the Git tag
-`v0.1.0`. Increase the version for each release. The updater skips versions
+[CHANGELOG.md](CHANGELOG.md). For example, version `0.1.1` uses the Git tag
+`v0.1.1`. Increase the version for each release. `tt --update` skips versions
 that are equal to or older than the installed version.
 
 ### 2. Build on x86_64 Linux

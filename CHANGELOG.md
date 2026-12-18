@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - 2026-12-18
+## 0.1.1 - 2026-12-18
 
 - Browse files and directories in a Linux terminal.
 - Filter by filename and sort by name, size, or date.

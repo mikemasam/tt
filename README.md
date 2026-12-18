@@ -21,6 +21,18 @@ On narrow terminals, tt hides columns to leave room for filenames. It skips
 recursive directory size calculations so you can browse without waiting for a
 scan of the entire tree.
 
+## Quick install
+
+On x86_64 Linux, run
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mikemasam/tt/master/install.sh | bash
+```
+
+The [installer](install.sh) downloads the latest release, verifies its SHA-256
+checksum, and installs it at `~/.local/bin/tt` without `sudo`. If your shell
+can't find `tt`, follow [Adding tt to PATH](#adding-tt-to-path).
+
 ## Download
 
 Open the [latest release](https://github.com/mikemasam/tt/releases/latest).
@@ -84,8 +96,8 @@ To try tt without installing it, run `cargo run --release --offline`.
 
 ## Update
 
-Run `tt --update` to install the latest stable GitHub release. This requires
-`curl`, `jq`, `sha256sum`, and write access to the installation directory.
+Run `tt --update` to install a newer stable GitHub release. Use
+`tt --upgrade` to reinstall even when already up to date.
 The updater checks GitHub’s SHA-256 digest before replacing the running binary.
 
 ## Optional integrations
