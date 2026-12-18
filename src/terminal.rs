@@ -54,6 +54,9 @@ pub enum Key {
     Down,
     Left,
     Right,
+    Home,
+    End,
+    Delete,
     Escape,
     Unknown,
     Timeout,
@@ -70,9 +73,19 @@ pub fn key(input: &mut impl io::BufRead) -> io::Result<Key> {
             return Ok(Key::Escape);
         }
         input.consume(1);
+        let mut parameter = 0;
         while input.read(&mut bytes[..1])? != 0 {
             return Ok(match bytes[0] {
+                b'0'..=b'9' => {
+                    parameter = bytes[0];
+                    continue;
+                }
                 0x20..=0x3f => continue,
+                b'H' => Key::Home,
+                b'F' => Key::End,
+                b'~' if parameter == b'3' => Key::Delete,
+                b'~' if matches!(parameter, b'1' | b'7') => Key::Home,
+                b'~' if matches!(parameter, b'4' | b'8') => Key::End,
                 b'A' => Key::Up,
                 b'B' => Key::Down,
                 b'C' => Key::Right,

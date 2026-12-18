@@ -232,7 +232,7 @@ fn footer(
             Column::Date => "Date",
         };
         let position = (selected + 1).min(count);
-        format!("\x1b[1;96m {active} {}\x1b[0m   {position}/{count}   \x1b[90m[n] name  [s] size  [d] date  ·  y name  Y path",arrow(sort))
+        format!("\x1b[1;96m {active} {}\x1b[0m   {position}/{count}   \x1b[90mn name  s size  D date  ·  d delete  r rename  R reload",arrow(sort))
     } else {
         format!("\x1b[93m {}", clean(message))
     };

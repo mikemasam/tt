@@ -1,9 +1,12 @@
+mod actions;
 mod clipboard;
+mod rename;
 mod screen;
 mod terminal;
 mod update;
 mod view;
 
+use actions::{Prompt, Response};
 use std::env;
 use std::fs;
 use std::io::{self, IsTerminal};
@@ -170,6 +173,7 @@ fn main() -> io::Result<()> {
     let mut filter = Filter::default();
     let mut visible = filter.visible(&entries);
     let mut openers: Vec<Child> = Vec::new();
+    let mut prompt: Option<Prompt> = None;
     let mut pending_g = false;
     let mut selected = 0usize;
     let mut top = 0;
@@ -181,7 +185,7 @@ fn main() -> io::Result<()> {
 
     'browse: loop {
         let size = term.size();
-        let lines = view::render(
+        let mut lines = view::render(
             size,
             &path,
             &visible,
@@ -189,6 +193,14 @@ fn main() -> io::Result<()> {
             &sort,
             (&filter, &message),
         );
+        if let Some(action) = &prompt {
+            if size.0 < 5 || size.1 < 24 {
+                prompt = None;
+                lines[0] = "Action cancelled".into();
+            } else {
+                action.draw(&mut lines, size.1, &visible[selected].path);
+            }
+        }
         screen.present(&mut out, size.1, lines)?;
         message.clear();
 
@@ -242,120 +254,181 @@ fn main() -> io::Result<()> {
         }
         let second_g = std::mem::replace(&mut pending_g, false);
         let current = visible.get(selected);
-        let (next, show_hidden, focus) = match key {
-            Text('q') => return Ok(()),
-            Text(key @ ('y' | 'Y')) => {
-                let Some(entry) = current else {
-                    message = "Nothing selected".into();
+        let mut fallback_index = 0;
+        let destination;
+        let (next, show_hidden, focus) = if let Some(action) = &mut prompt {
+            let source = &visible[selected].path;
+            let result = match action.input(key) {
+                Response::Editing => continue,
+                Response::Cancel => {
+                    prompt = None;
                     continue;
-                };
-                let value = if key == 'Y' {
-                    entry.path.as_os_str()
-                } else {
-                    entry.name()
-                };
-                message = match clipboard::copy(&mut out, value.as_bytes()) {
-                    Ok(status) => format!("{status}  {}", value.to_string_lossy()),
-                    Err(error) => format!("Copy failed  {error}"),
-                };
-                continue;
-            }
-            Text('/') => {
-                filter.previous = Some((filter.query.clone(), selected));
-                continue;
-            }
-            Key::Escape if !filter.query.is_empty() => {
-                filter.query.clear();
-                let focus = current.copied();
-                visible = filter.visible(&entries);
-                selected = visible
-                    .iter()
-                    .position(|e| Some(&e.path) == focus.map(|f| &f.path))
-                    .unwrap_or(0);
-                continue;
-            }
-            Text('g') => {
-                if second_g {
-                    selected = 0;
-                } else {
-                    pending_g = true;
                 }
-                continue;
-            }
-            Text('G') => {
-                selected = visible.len().saturating_sub(1);
-                continue;
-            }
-            Text(key @ ('n' | 's' | 'd')) => {
-                let focus = current.map(|e| e.path.clone());
-                sort.select(match key {
-                    's' => Column::Size,
-                    'd' => Column::Date,
-                    _ => Column::Name,
-                });
-                sort.apply(&mut entries);
-                visible = filter.visible(&entries);
-                selected = visible
-                    .iter()
-                    .position(|e| Some(&e.path) == focus.as_ref())
-                    .unwrap_or(0);
-                continue;
-            }
-            Text(direction @ ('\x04' | '\x15')) => {
-                let step = (view::list_height(size.0) / 2).max(1);
-                if direction == '\x04' {
-                    selected = (selected + step).min(visible.len().saturating_sub(1));
-                    top += step;
-                } else {
-                    selected = selected.saturating_sub(step);
-                    top = top.saturating_sub(step);
+                Response::Delete => actions::delete(source).map(|_| None),
+                Response::Rename(input) => {
+                    if input.as_os_str().is_empty() {
+                        prompt = None;
+                        message = "Rename cancelled: empty path".into();
+                        continue;
+                    }
+                    destination = path.join(input);
+                    if destination == *source {
+                        prompt = None;
+                        continue;
+                    }
+                    actions::rename(source, &destination).map(|_| Some(&destination))
                 }
-                continue;
+            };
+            prompt = None;
+            match result {
+                Ok(focus) => {
+                    fallback_index = selected;
+                    message = if focus.is_some() {
+                        "Renamed".into()
+                    } else {
+                        "Deleted".into()
+                    };
+                    (path.as_path(), hidden, focus)
+                }
+                Err(e) => {
+                    message = e.to_string();
+                    continue;
+                }
             }
-            Key::Down | Text('j') => {
-                selected = (selected + 1).min(visible.len().saturating_sub(1));
-                continue;
-            }
-            Key::Up | Text('k') => {
-                selected = selected.saturating_sub(1);
-                continue;
-            }
-            Text(key @ ('.' | 'r')) => (
-                path.as_path(),
-                hidden ^ (key == '.'),
-                current.map(|e| &e.path),
-            ),
-            Key::Left | Text('h' | '\x7f' | '\x08') => {
-                (path.parent().unwrap_or(&path), hidden, Some(&path))
-            }
-            Key::Right | Text('\r' | '\n' | 'l') => {
-                let Some(entry) = current else { continue };
-                if !entry.directory && matches!(key, Text('\r' | '\n')) {
-                    match Command::new("xdg-open")
-                        .arg(&entry.path)
-                        .stdin(Stdio::null())
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null())
-                        .spawn()
-                    {
-                        Ok(child) => {
-                            openers.push(child);
-                            message = format!("Opening {}", entry.path.display());
+        } else {
+            match key {
+                Text('d' | 'r') => {
+                    let Some(entry) = current else {
+                        message = "Nothing selected".into();
+                        continue;
+                    };
+                    if entry.parent {
+                        message = "Cannot modify the parent entry".into();
+                        continue;
+                    }
+                    if key == Text('d') {
+                        prompt = Some(Prompt::Delete);
+                    } else {
+                        match Prompt::rename(&entry.path) {
+                            Ok(editor) => prompt = Some(editor),
+                            Err(e) => message = e.into(),
                         }
-                        Err(e) => message = format!("Cannot start xdg-open  {e}"),
                     }
                     continue;
                 }
-                if !entry.directory {
-                    message = match fs::metadata(&entry.path) {
-                        Ok(meta) => format!("{} bytes", meta.len()),
-                        Err(e) => e.to_string(),
+                Text('q') => return Ok(()),
+                Text(key @ ('y' | 'Y')) => {
+                    let Some(entry) = current else {
+                        message = "Nothing selected".into();
+                        continue;
+                    };
+                    let value = if key == 'Y' {
+                        entry.path.as_os_str()
+                    } else {
+                        entry.name()
+                    };
+                    message = match clipboard::copy(&mut out, value.as_bytes()) {
+                        Ok(status) => format!("{status}  {}", value.to_string_lossy()),
+                        Err(error) => format!("Copy failed  {error}"),
                     };
                     continue;
                 }
-                (entry.path.as_path(), hidden, entry.parent.then_some(&path))
+                Text('/') => {
+                    filter.previous = Some((filter.query.clone(), selected));
+                    continue;
+                }
+                Key::Escape if !filter.query.is_empty() => {
+                    filter.query.clear();
+                    let focus = current.copied();
+                    visible = filter.visible(&entries);
+                    selected = visible
+                        .iter()
+                        .position(|e| Some(&e.path) == focus.map(|f| &f.path))
+                        .unwrap_or(0);
+                    continue;
+                }
+                Text('g') if !second_g => {
+                    pending_g = true;
+                    continue;
+                }
+                Text('g' | 'G') => {
+                    // Clamp to the new listing after refreshing and filtering.
+                    if key == Text('G') {
+                        fallback_index = usize::MAX;
+                    }
+                    (path.as_path(), hidden, None)
+                }
+                Text(key @ ('n' | 's' | 'D')) => {
+                    let focus = current.map(|e| e.path.clone());
+                    sort.select(match key {
+                        's' => Column::Size,
+                        'D' => Column::Date,
+                        _ => Column::Name,
+                    });
+                    sort.apply(&mut entries);
+                    visible = filter.visible(&entries);
+                    selected = visible
+                        .iter()
+                        .position(|e| Some(&e.path) == focus.as_ref())
+                        .unwrap_or(0);
+                    continue;
+                }
+                Text(direction @ ('\x04' | '\x15')) => {
+                    let step = (view::list_height(size.0) / 2).max(1);
+                    if direction == '\x04' {
+                        selected = (selected + step).min(visible.len().saturating_sub(1));
+                        top += step;
+                    } else {
+                        selected = selected.saturating_sub(step);
+                        top = top.saturating_sub(step);
+                    }
+                    continue;
+                }
+                Key::Down | Text('j') => {
+                    selected = (selected + 1).min(visible.len().saturating_sub(1));
+                    continue;
+                }
+                Key::Up | Text('k') => {
+                    selected = selected.saturating_sub(1);
+                    continue;
+                }
+                Text(key @ ('.' | 'R')) => (
+                    path.as_path(),
+                    hidden ^ (key == '.'),
+                    current.map(|e| &e.path),
+                ),
+                Key::Left | Text('h' | '\x7f' | '\x08') => {
+                    (path.parent().unwrap_or(&path), hidden, Some(&path))
+                }
+                Key::Right | Text('\r' | '\n' | 'l') => {
+                    let Some(entry) = current else { continue };
+                    if !entry.directory && matches!(key, Text('\r' | '\n')) {
+                        match Command::new("xdg-open")
+                            .arg(&entry.path)
+                            .stdin(Stdio::null())
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null())
+                            .spawn()
+                        {
+                            Ok(child) => {
+                                openers.push(child);
+                                message = format!("Opening {}", entry.path.display());
+                            }
+                            Err(e) => message = format!("Cannot start xdg-open  {e}"),
+                        }
+                        continue;
+                    }
+                    if !entry.directory {
+                        message = match fs::metadata(&entry.path) {
+                            Ok(meta) => format!("{} bytes", meta.len()),
+                            Err(e) => e.to_string(),
+                        };
+                        continue;
+                    }
+                    (entry.path.as_path(), hidden, entry.parent.then_some(&path))
+                }
+                _ => continue,
             }
-            _ => continue,
         };
 
         match list(next, show_hidden) {
@@ -372,7 +445,7 @@ fn main() -> io::Result<()> {
                 selected = visible
                     .iter()
                     .position(|e| Some(&e.path) == new_focus.as_ref())
-                    .unwrap_or(0);
+                    .unwrap_or_else(|| fallback_index.min(visible.len().saturating_sub(1)));
             }
             Err(e) => message = e.to_string(),
         }

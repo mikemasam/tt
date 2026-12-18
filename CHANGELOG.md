@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.11 - 2026-12-18
+
+- Rename or move files and directories with `r` by editing the full path.
+- Press `d` and confirm with `y` to permanently delete a file, symlink, or empty directory.
+- Date sorting and refresh now use `D` and `R`.
+- `gg` and `G` refresh the listing before jumping to the top or bottom.
+
 ## 0.1.1 - 2026-12-18
 
 - Browse files and directories in a Linux terminal.

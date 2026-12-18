@@ -13,17 +13,32 @@ Use --upgrade to download and install it even if already current.
 Navigation
   j / k, Down / Up    Move down / up
   Ctrl+D / Ctrl+U     Scroll down / up half a screen
-  gg / G              Jump to the first / last entry
+  gg / G              Refresh and jump to the first / last entry
   Enter               Enter a directory or open a file with xdg-open
   l, Right            Enter a directory or show file size
   h, Left, Backspace  Go to the parent directory
   y / Y               Copy the name / absolute path
   q, Ctrl+C           Quit
 
+File actions
+  d                   Permanently delete a file, symlink, or empty directory
+                      Press y to confirm. Any other key cancels.
+  r                   Rename or move by editing the full path
+
+Rename
+  Left / Right        Move the cursor
+  Home / End          Jump to the start / end of the path
+  Backspace / Delete  Remove the previous / next character
+  Ctrl+U              Clear the path
+  Enter / Esc         Save / cancel
+
+Relative paths start in the current directory. The destination directory
+must exist on the same filesystem. Existing entries are never overwritten.
+
 Listing
   .                   Toggle hidden entries
-  r                   Refresh
-  n / s / d           Sort by name / size / modification date
+  R                   Refresh
+  n / s / D           Sort by name / size / modification date
                       Repeat the same key to reverse the order
 
 Filtering

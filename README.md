@@ -5,8 +5,9 @@ Keeping it tiny is a core design goal. The current x86_64 release build
 is about **650 KiB** and uses no third-party Rust crates.
 
 Browse a project, narrow a directory down to a few matching files, or find
-the largest download and copy its path. Browsing is read-only. When you open
-a file, tt hands it to your desktop’s default application.
+the largest download and copy its path. Edit the full path to rename or move
+a file. Deletion is permanent and requires confirmation. Only empty directories
+can be deleted.
 
 ![tt browsing a directory with file sizes, modification dates, and permissions](docs/screenshots/browse.png)
 
